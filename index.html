@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übergabekühlschrank</title>
+<style>
+  :root {
+    --blue: #1f4fa8;
+    --blue-light: #e8effb;
+    --ink: #1b1f27;
+    --muted: #5b6474;
+    --line: #d9dee7;
+    --bg: #f5f7fb;
+    --red: #b42318;
+    --red-light: #fdecea;
+    --green: #1e7a46;
+    --green-light: #e6f4ec;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px;
+    background: var(--blue); color: #fff;
+  }
+  .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
+  .role { display: flex; flex: none; background: rgba(255,255,255,.18); border-radius: 999px; padding: 3px; }
+  .role button {
+    border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px;
+    padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .role button[aria-pressed="true"] { background: #fff; color: var(--blue); font-weight: 600; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1 { font-size: 24px; margin: 8px 0 4px; line-height: 1.25; }
+  h2 { font-size: 18px; margin: 24px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .back { display: inline-block; margin: 4px 0 8px; color: var(--blue); text-decoration: none; }
+  .fridge { display: grid; gap: 12px; }
+  .shelf {
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px; background: #fff; border: 2px solid var(--line); border-radius: var(--radius);
+    color: inherit; text-decoration: none;
+  }
+  .shelf:active, .card:active { background: var(--blue-light); }
+  .shelf .icon { font-size: 34px; }
+  .shelf .name { font-weight: 700; font-size: 20px; }
+  .shelf .count { color: var(--muted); font-size: 15px; }
+  .list { display: grid; gap: 10px; }
+  .card {
+    display: block; padding: 14px 16px; background: #fff; border: 1px solid var(--line);
+    border-radius: var(--radius); color: inherit; text-decoration: none;
+  }
+  .card .title { font-weight: 600; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .badge { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--blue-light); color: var(--blue); }
+  .badge.overdue { background: var(--red-light); color: var(--red); font-weight: 600; }
+  .badge.ok { background: var(--green-light); color: var(--green); }
+  .empty { padding: 24px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: var(--radius); }
+  ol.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: step; }
+  ol.steps li label {
+    display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; cursor: pointer;
+  }
+  ol.steps li label::before {
+    counter-increment: step; content: counter(step);
+    flex: none; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--blue); color: #fff; font-weight: 700; font-size: 15px;
+    display: grid; place-items: center;
+  }
+  ol.steps input { position: absolute; opacity: 0; pointer-events: none; }
+  ol.steps input:checked + span { text-decoration: line-through; color: var(--muted); }
+  ol.steps li:has(input:checked) label::before { content: "✓"; background: var(--green); }
+  video { width: 100%; border-radius: 12px; background: #000; margin: 8px 0; }
+  .meta { color: var(--muted); font-size: 15px; margin: 16px 0; }
+  .alert { padding: 12px 14px; border-radius: 12px; margin: 12px 0; }
+  .alert.error { background: var(--red-light); color: var(--red); }
+  .alert.warn { background: #fff6e0; color: #7a5200; }
+  .alert ul { margin: 0; padding-left: 20px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 48px; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.good { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.danger { color: var(--red); border-color: #f1b8b2; }
+  .btn.wide { width: 100%; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  label.field, form > * { min-width: 0; }
+  label.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-weight: 600; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 14px; }
+  input[type=text], input[type=date], select, textarea {
+    width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  }
+  textarea { min-height: 180px; resize: vertical; }
+  input[type=file] { font: inherit; max-width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+  footer.admin { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
+  #toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px;
+    opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw;
+  }
+  #toast.show { opacity: 1; }
+  #toast.error { background: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <a href="#/" class="brand">🧊 Übergabekühlschrank</a>
+  <div class="role" role="group" aria-label="Rolle wählen">
+    <button type="button" data-role="mitarbeiter">Mitarbeiter</button>
+    <button type="button" data-role="admin">Admin</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+// ---------- Settings (safe to change) ----------
+const DEPTS = [
+  { id: 'bar',     name: 'Bar',     icon: '🍸' },
+  { id: 'kueche',  name: 'Küche',   icon: '🍳' },
+  { id: 'service', name: 'Service', icon: '🍽️' },
+];
+const MAX_VIDEO_MB = 150;   // larger videos are rejected
+const REVIEW_DAYS = 90;     // default time until a guide must be checked again
+const STORE_KEY = 'uebergabekuehlschrank.v1';
+
+// ---------- Dates ----------
+const pad = n => String(n).padStart(2, '0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => isoDate(new Date());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); };
+const fmtDate = iso => iso.split('-').reverse().join('.');
+const isOverdue = g => g.reviewDate < today();
+
+// ---------- Sample data (made up, no real business data) ----------
+function sampleData() {
+  const now = Date.now();
+  const g = (id, dept, title, steps, reviewIn) =>
+    ({ id, dept, title, steps, reviewDate: addDays(reviewIn), hasVideo: false, understood: false, createdAt: now, updatedAt: now });
+  return {
+    role: 'mitarbeiter',
+    guides: [
+      g('beispiel-bar', 'bar', 'Bar schließen (Beispiel)', [
+        'Zapfhähne mit klarem Wasser durchspülen',
+        'Gläserspüler leeren und offen trocknen lassen',
+        'Kühlschranktüren prüfen und fest schließen',
+        'Arbeitsflächen abwischen',
+        'Licht hinter der Theke ausschalten',
+      ], 60),
+      g('beispiel-kueche', 'kueche', 'Fritteuse reinigen (Beispiel)', [
+        'Fritteuse ausschalten und 30 Minuten abkühlen lassen',
+        'Öl über den Ablasshahn in den Ölbehälter ablassen',
+        'Becken mit Reiniger auswaschen',
+        'Gründlich trocknen, bevor neues Öl eingefüllt wird',
+      ], -5),
+      g('beispiel-service', 'service', 'Tisch für 4 eindecken (Beispiel)', [
+        'Tisch abwischen und trocknen',
+        'Pro Platz: Messer rechts, Gabel links',
+        'Wasserglas oberhalb des Messers',
+        'Serviette auf den Teller legen',
+      ], 30),
+    ],
+  };
+}
+
+// ---------- Storage ----------
+let state = load();
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && Array.isArray(s.guides)) return s;
+  } catch (e) { /* fall through to sample data */ }
+  return sampleData();
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    toast('Speichern fehlgeschlagen: Der Speicher ist voll oder blockiert.', true);
+    return false;
+  }
+}
+
+// Videos are too big for localStorage, so they live in IndexedDB (key = guide id).
+const videos = (() => {
+  let opening = null;
+  function open() {
+    if (!opening) {
+      opening = new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB nicht verfügbar'));
+        const req = indexedDB.open('uebergabekuehlschrank', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('videos');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      }).catch(err => { opening = null; throw err; });
+    }
+    return opening;
+  }
+  function run(mode, fn) {
+    return open().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction('videos', mode);
+      const req = fn(tx.objectStore('videos'));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    }));
+  }
+  return {
+    put: (id, blob) => run('readwrite', s => s.put(blob, id)),
+    get: id => run('readonly', s => s.get(id)),
+    del: id => run('readwrite', s => s.delete(id)),
+    clear: () => run('readwrite', s => s.clear()),
+  };
+})();
+
+// ---------- Helpers ----------
+// Builds DOM elements. Text is always inserted as text, never as HTML.
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : String(c));
+  }
+  return el;
+}
+
+const dept = id => DEPTS.find(d => d.id === id);
+const guide = id => state.guides.find(g => g.id === id);
+const isAdmin = () => state.role === 'admin';
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const byTitle = (a, b) => a.title.localeCompare(b.title, 'de');
+
+let toastTimer;
+function toast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 3000);
+}
+
+function badges(g) {
+  return h('div', { class: 'badges' },
+    isOverdue(g) && h('span', { class: 'badge overdue' }, '⚠️ Überfällig – bitte prüfen'),
+    g.hasVideo && h('span', { class: 'badge' }, '🎬 Video'),
+    g.understood && h('span', { class: 'badge ok' }, '✓ Verstanden'),
+  );
+}
+
+function durationText(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? `${m} min ${s} s` : `${s} s`;
+}
+
+// ---------- Views ----------
+function viewHome() {
+  const overdue = state.guides.filter(isOverdue).sort(byTitle);
+  return [
+    h('h1', null, 'Was brauchst du?'),
+    h('p', { class: 'sub' }, 'Wähle deine Abteilung.'),
+    h('div', { class: 'fridge' }, DEPTS.map(d => {
+      const list = state.guides.filter(g => g.dept === d.id);
+      const late = list.filter(isOverdue).length;
+      return h('a', { class: 'shelf', href: `#/dept/${d.id}` },
+        h('span', { class: 'icon', 'aria-hidden': 'true' }, d.icon),
+        h('span', null,
+          h('div', { class: 'name' }, d.name),
+          h('div', { class: 'count' },
+            `${list.length} ${list.length === 1 ? 'Anleitung' : 'Anleitungen'}`,
+            late ? ` · ${late} überfällig` : ''),
+        ),
+      );
+    })),
+    isAdmin() && h('div', { class: 'actions' },
+      h('a', { class: 'btn primary wide', href: '#/new' }, '+ Neue Anleitung')),
+    isAdmin() && overdue.length > 0 && [
+      h('h2', null, 'Überfällig'),
+      h('div', { class: 'list' }, overdue.map(guideCard)),
+    ],
+    isAdmin() && h('footer', { class: 'admin' },
+      h('p', { class: 'hint' }, 'Nach dem Nutzertest: alle Anleitungen und Videos von diesem Gerät löschen.'),
+      h('button', { class: 'btn danger', type: 'button', onclick: resetAll }, 'Alle Daten löschen'),
+    ),
+  ];
+}
+
+function guideCard(g) {
+  return h('a', { class: 'card', href: `#/guide/${g.id}` },
+    h('div', { class: 'title' }, g.title),
+    badges(g));
+}
+
+function viewDept(id) {
+  const d = dept(id);
+  if (!d) return viewNotFound('Diese Abteilung gibt es nicht.');
+  const list = state.guides.filter(g => g.dept === id).sort(byTitle);
+  return [
+    h('a', { class: 'back', href: '#/' }, '← Alle Abteilungen'),
+    h('h1', null, `${d.icon} ${d.name}`),
+    list.length
+      ? h('div', { class: 'list' }, list.map(guideCard))
+      : h('div', { class: 'empty' },
+          'Hier ist noch nichts im Kühlschrank.',
+          h('br'),
+          isAdmin() ? 'Leg die erste Anleitung an.' : 'Frag deine Schichtleitung.'),
+    isAdmin() && h('div', { class: 'actions' },
+      h('a', { class: 'btn primary wide', href: `#/new/${id}` }, `+ Neue Anleitung für ${d.name}`)),
+  ];
+}
+
+function viewGuide(id) {
+  const g = guide(id);
+  if (!g) return viewNotFound('Diese Anleitung gibt es nicht (mehr).');
+  const d = dept(g.dept);
+  const videoBox = h('div');
+  if (g.hasVideo) loadVideo(g.id, videoBox);
+
+  return [
+    h('a', { class: 'back', href: `#/dept/${g.dept}` }, `← ${d ? d.name : 'Zurück'}`),
+    h('h1', null, g.title),
+    badges(g),
+    isOverdue(g) && h('div', { class: 'alert warn' },
+      'Diese Anleitung hätte am ', fmtDate(g.reviewDate),
+      ' geprüft werden sollen. Sie ist vielleicht nicht mehr aktuell.'),
+    videoBox,
+    h('h2', null, 'Schritte'),
+    h('p', { class: 'hint' }, 'Tippe einen Schritt an, wenn du ihn erledigt hast.'),
+    h('ol', { class: 'steps' }, g.steps.map(s =>
+      h('li', null, h('label', null, h('input', { type: 'checkbox' }), h('span', null, s))))),
+    h('div', { class: 'actions' },
+      h('button', {
+        class: 'btn wide ' + (g.understood ? '' : 'good'), type: 'button',
+        onclick: () => { g.understood = !g.understood; if (save()) render(); },
+      }, g.understood ? 'Doch nicht verstanden' : '✓ Verstanden'),
+    ),
+    h('p', { class: 'meta' },
+      `Prüfen bis: ${fmtDate(g.reviewDate)}`,
+      isAdmin() && g.authorSeconds != null && h('span', null, h('br'), `Erstellt in ${durationText(g.authorSeconds)}`),
+    ),
+    isAdmin() && h('div', { class: 'actions' },
+      h('a', { class: 'btn primary', href: `#/edit/${g.id}` }, 'Bearbeiten'),
+      h('button', { class: 'btn', type: 'button', onclick: () => markReviewed(g) }, 'Als geprüft markieren'),
+      h('button', { class: 'btn danger', type: 'button', onclick: () => deleteGuide(g) }, 'Löschen'),
+    ),
+  ];
+}
+
+let currentVideoUrl = null;
+async function loadVideo(id, box) {
+  box.replaceChildren(h('p', { class: 'hint' }, 'Video wird geladen …'));
+  try {
+    const blob = await videos.get(id);
+    if (!blob) throw new Error('missing');
+    currentVideoUrl = URL.createObjectURL(blob);
+    box.replaceChildren(h('video', { src: currentVideoUrl, controls: true, playsinline: true, preload: 'metadata' }));
+  } catch (e) {
+    box.replaceChildren(h('div', { class: 'alert error' }, 'Das Video ist auf diesem Gerät nicht verfügbar.'));
+  }
+}
+
+function viewEdit(id, presetDept) {
+  if (!isAdmin()) {
+    return [h('div', { class: 'alert error' }, 'Nur Admins können Anleitungen anlegen oder bearbeiten.'),
+            h('a', { class: 'back', href: '#/' }, '← Zur Übersicht')];
+  }
+  const g = id ? guide(id) : null;
+  if (id && !g) return viewNotFound('Diese Anleitung gibt es nicht (mehr).');
+  const startedAt = Date.now();
+  const errorBox = h('div');
+  const cancelHref = g ? `#/guide/${g.id}` : (dept(presetDept) ? `#/dept/${presetDept}` : '#/');
+
+  const form = h('form', { novalidate: true },
+    h('label', { class: 'field' }, 'Titel',
+      h('input', { type: 'text', name: 'title', value: g ? g.title : '', placeholder: 'z. B. Kaffeemaschine entkalken', maxlength: '120' })),
+    h('label', { class: 'field' }, 'Abteilung',
+      h('select', { name: 'dept' },
+        h('option', { value: '' }, 'Bitte wählen …'),
+        DEPTS.map(d => h('option', { value: d.id, selected: (g ? g.dept : presetDept) === d.id }, d.name)))),
+    h('label', { class: 'field' },
+      h('span', null, 'Schritte ', h('span', { class: 'hint' }, '– ein Schritt pro Zeile')),
+      h('textarea', { name: 'steps', placeholder: 'Maschine ausschalten\nWassertank leeren\n…' }, g ? g.steps.join('\n') : '')),
+    h('label', { class: 'field' },
+      h('span', null, 'Video ', h('span', { class: 'hint' }, `– optional, max. ${MAX_VIDEO_MB} MB. Auf dem Handy kannst du direkt filmen.`)),
+      h('input', { type: 'file', name: 'video', accept: 'video/*' })),
+    g && g.hasVideo && h('label', { class: 'check' },
+      h('input', { type: 'checkbox', name: 'removeVideo' }), 'Vorhandenes Video entfernen'),
+    h('label', { class: 'field' },
+      h('span', null, 'Prüfen bis ', h('span', { class: 'hint' }, '– bis wann soll jemand die Anleitung kontrollieren?')),
+      h('input', { type: 'date', name: 'review', value: g ? g.reviewDate : addDays(REVIEW_DAYS) })),
+    errorBox,
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn primary', type: 'submit' }, 'Speichern'),
+      h('a', { class: 'btn', href: cancelHref }, 'Abbrechen')),
+  );
+  form.addEventListener('submit', e => { e.preventDefault(); saveGuide(form, g, startedAt, errorBox); });
+
+  return [h('h1', null, g ? 'Anleitung bearbeiten' : 'Neue Anleitung'), form];
+}
+
+function viewNotFound(msg) {
+  return [h('div', { class: 'alert error' }, msg), h('a', { class: 'back', href: '#/' }, '← Zur Übersicht')];
+}
+
+// ---------- Actions ----------
+const VIDEO_EXT = /\.(mp4|mov|m4v|webm|3gp|ogv)$/i;
+
+async function saveGuide(form, existing, startedAt, errorBox) {
+  const title = form.title.value.trim();
+  const deptId = form.dept.value;
+  const steps = form.steps.value.split('\n').map(s => s.trim()).filter(Boolean);
+  const reviewDate = form.review.value;
+  const file = form.video.files[0];
+  const removeVideo = form.removeVideo ? form.removeVideo.checked : false;
+
+  const errors = [];
+  if (!title) errors.push('Bitte einen Titel eingeben.');
+  if (!dept(deptId)) errors.push('Bitte eine Abteilung wählen.');
+  if (!steps.length) errors.push('Bitte mindestens einen Schritt eingeben.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(reviewDate)) errors.push('Bitte ein gültiges Prüfdatum wählen.');
+  if (file) {
+    const looksLikeVideo = file.type ? file.type.startsWith('video/') : VIDEO_EXT.test(file.name);
+    if (!looksLikeVideo) errors.push('Die gewählte Datei ist kein Video.');
+    else if (file.size > MAX_VIDEO_MB * 1024 * 1024)
+      errors.push(`Das Video ist zu groß (${Math.round(file.size / 1048576)} MB, erlaubt sind ${MAX_VIDEO_MB} MB). Bitte kürzer filmen.`);
+  }
+  if (errors.length) {
+    errorBox.replaceChildren(h('div', { class: 'alert error', role: 'alert' }, h('ul', null, errors.map(e => h('li', null, e)))));
+    errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  const submit = form.querySelector('[type=submit]');
+  submit.disabled = true;
+  submit.textContent = 'Speichert …';
+
+  const id = existing ? existing.id : newId();
+  let hasVideo = existing ? existing.hasVideo : false;
+  try {
+    if (file) { await videos.put(id, file); hasVideo = true; }
+    else if (removeVideo && hasVideo) { await videos.del(id); hasVideo = false; }
+  } catch (e) {
+    errorBox.replaceChildren(h('div', { class: 'alert error', role: 'alert' },
+      'Das Video konnte nicht gespeichert werden (Speicher voll oder privater Modus). Versuch es ohne Video oder mit einem kürzeren Video.'));
+    submit.disabled = false;
+    submit.textContent = 'Speichern';
+    return;
+  }
+
+  const now = Date.now();
+  const next = {
+    ...(existing || { id, createdAt: now, authorSeconds: Math.round((now - startedAt) / 1000) }),
+    title, dept: deptId, steps, reviewDate, hasVideo,
+    understood: false, // content changed, so it must be read again
+    updatedAt: now,
+  };
+  const previous = state.guides;
+  state.guides = existing ? previous.map(x => (x.id === id ? next : x)) : [...previous, next];
+  if (!save()) {
+    state.guides = previous;
+    submit.disabled = false;
+    submit.textContent = 'Speichern';
+    return;
+  }
+  toast('Gespeichert ✓');
+  location.hash = `#/guide/${id}`;
+}
+
+function markReviewed(g) {
+  g.reviewDate = addDays(REVIEW_DAYS);
+  if (save()) { toast(`Geprüft. Nächste Prüfung: ${fmtDate(g.reviewDate)}`); render(); }
+}
+
+async function deleteGuide(g) {
+  if (!confirm(`„${g.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.`)) return;
+  const previous = state.guides;
+  state.guides = previous.filter(x => x.id !== g.id);
+  if (!save()) { state.guides = previous; return; }
+  if (g.hasVideo) videos.del(g.id).catch(() => {});
+  toast('Gelöscht');
+  location.hash = `#/dept/${g.dept}`;
+}
+
+async function resetAll() {
+  if (!confirm('Alle Anleitungen und Videos auf diesem Gerät löschen? Danach sind nur noch die Beispiele da. Das kann nicht rückgängig gemacht werden.')) return;
+  try { await videos.clear(); } catch (e) { /* no videos stored */ }
+  localStorage.removeItem(STORE_KEY);
+  state = sampleData();
+  state.role = 'admin';
+  save();
+  toast('Alle Daten gelöscht');
+  location.hash = '#/';
+  render();
+}
+
+// ---------- Router ----------
+function render() {
+  if (currentVideoUrl) { URL.revokeObjectURL(currentVideoUrl); currentVideoUrl = null; }
+  const [page, a] = location.hash.replace(/^#\/?/, '').split('/');
+  let view;
+  switch (page) {
+    case 'dept':  view = viewDept(a); break;
+    case 'guide': view = viewGuide(a); break;
+    case 'new':   view = viewEdit(null, a); break;
+    case 'edit':  view = viewEdit(a); break;
+    default:      view = viewHome();
+  }
+  document.getElementById('app').replaceChildren(...[view].flat(2).filter(Boolean));
+  document.querySelectorAll('.role button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.role === state.role)));
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('.role button').forEach(b => b.addEventListener('click', () => {
+  if (state.role === b.dataset.role) return;
+  state.role = b.dataset.role;
+  save();
+  render();
+}));
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
